@@ -58,6 +58,21 @@ const MENU_IMAGES = {
   'jahe-susu': '/images/menu/minuman/all%20varian%20drink/jahe%20susu.jpg',
   'wedang-jahe': '/images/menu/minuman/all%20varian%20drink/wedang%20jahe.jpg',
   'luwak-white': '/images/menu/minuman/all%20varian%20drink/white%20coffe.jpg',
+  'mie-bangladesh': '/images/menu/makanan/mie-bangladesh.jpeg',
+  'mie-palestine': '/images/menu/makanan/mie-palestine.jpeg',
+  'mie-pakistan': '/images/menu/makanan/mie-pakistan.jpeg',
+  'mie-singapore': '/images/menu/makanan/mie-singapore.jpeg',
+  'mie-prindavan': '/images/menu/makanan/mie-prindavan.jpeg',
+  'mie-china': '/images/menu/makanan/mie-china.jpeg',
+  'mie-indonesia': '/images/menu/makanan/mie-indonesia.jpeg',
+  'bakmie-bara': '/images/menu/makanan/bakmie-bara.jpeg',
+  'seblak-nusantara': '/images/menu/makanan/seblak-nusantara.jpg',
+  'nasi-bara-bere': '/images/menu/makanan/nasi-bara-bere.jpeg',
+  'siomay-au-spesial': '/images/menu/camilan/siomay-au-spesial.jpg',
+  'siomay-as-spesial': '/images/menu/camilan/siomay-as-spesial.jpeg',
+  'basreng': '/images/menu/camilan/basreng.png',
+  'cemal-cemil': '/images/menu/camilan/cemal-cemil.jpeg',
+  'nutrisari-jeruk': '/images/menu/minuman/all%20varian%20drink/nutrisari-jeruk.jpeg'
 }
 
 export function menuImage(itemId) {
