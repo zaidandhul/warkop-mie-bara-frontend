@@ -9,6 +9,7 @@ const rupiah = (n) => 'Rp' + n.toLocaleString('id-ID')
 export default function PaymentPage() {
   const { tableNumber, lines, total, fee, clear, syncWithMenu } = useCartStore()
   const navigate = useNavigate()
+  const [paymentMethod, setPaymentMethod] = useState('cashier')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -37,7 +38,7 @@ export default function PaymentPage() {
       const order = await submitOrder({
         tableNumber: String(tableNumber),
         customer: { name: name.trim(), phone: phone.trim() },
-        paymentMethod: 'cashier',
+        paymentMethod,
         items: lines.map((line) => ({
           itemId: line.item.id,
           qty: line.qty,
@@ -51,7 +52,7 @@ export default function PaymentPage() {
       }, idempotencyKey)
       rememberOrder(order.id)
       clear()
-      navigate('/history', { state: { newOrderId: order.id } })
+      navigate(order.paymentMethod === 'qris' ? `/status/${order.id}` : '/history', { state: { newOrderId: order.id } })
     } catch (submitError) {
       setError(errorMessage(submitError, 'Pesanan gagal dikirim. Coba lagi.'))
       // Ditolak validasi (mis. menu baru saja habis atau harga berubah): perbarui keranjang.
@@ -109,8 +110,9 @@ export default function PaymentPage() {
         <section className="pt-4">
           <h2 className="mb-3 text-sm font-bold text-bara-cyan">Metode Pembayaran</h2>
           <div className="rounded-lg border border-bara-cyan bg-bara-panel px-3 py-3 text-sm font-medium text-bara-cyan">
-            <p>Bayar di Kasir</p>
+            <label><input type="radio" name="method" checked={paymentMethod === 'cashier'} onChange={() => setPaymentMethod('cashier')} /> Bayar di Kasir</label>
             <p className="mt-1 text-xs font-normal text-white/60">Bayar setelah pesanan dibuat, tunai atau QRIS di kasir.</p>
+            <label className="mt-3 block"><input type="radio" name="method" checked={paymentMethod === 'qris'} onChange={() => setPaymentMethod('qris')} /> Bayar via QRIS di meja</label>
           </div>
         </section>
 

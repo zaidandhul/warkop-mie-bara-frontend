@@ -79,6 +79,10 @@ export async function getOrder(id) {
   return (await api.get(`/orders/${encodeURIComponent(id)}`)).data
 }
 
+export async function claimQris(id) {
+  return (await api.post(`/orders/${encodeURIComponent(id)}/qris-claim`)).data
+}
+
 export function rememberOrder(id) {
   if (typeof id !== 'string' || !id) return
   writeHistory([{ id, at: Date.now() }, ...readHistory().filter((entry) => entry.id !== id)].slice(0, MAX_HISTORY))
