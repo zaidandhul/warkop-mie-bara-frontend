@@ -33,8 +33,8 @@ export async function setOrderStatus(id, status) {
 }
 
 // method: 'tunai' | 'qris_manual' untuk menandai lunas, null untuk membatalkan tanda lunas.
-export async function setOrderPayment(id, method) {
-  return (await api.patch(`/admin/orders/${encodeURIComponent(id)}/payment`, { method })).data
+export async function setOrderPayment(id, method, reference) {
+  return (await api.patch(`/admin/orders/${encodeURIComponent(id)}/payment`, { method, reference })).data
 }
 
 export async function getAdminMenu() {

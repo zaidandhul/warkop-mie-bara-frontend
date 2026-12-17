@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { getOrder } from '../api/orders.js'
+import { claimQris, errorMessage, getOrder } from '../api/orders.js'
 
 const STEPS = [
   { status: 'menunggu', label: 'Menunggu' },
@@ -8,9 +8,12 @@ const STEPS = [
   { status: 'siap', label: 'Siap' },
   { status: 'selesai', label: 'Selesai' },
 ]
-// Status yang tidak akan berubah lagi: polling berhenti.
-const FINAL_STATUSES = ['selesai', 'dibatalkan']
+const QRIS_IMAGE = '/images/payment/qris-miebara.jpeg'
 const POLL_MS = 5000
+
+export function isFinalStatus(order) {
+  return order?.status === 'dibatalkan' || (order?.status === 'selesai' && order.paid)
+}
 
 const TITLES = {
   selesai: 'Pesanan selesai',
@@ -21,22 +24,42 @@ export default function StatusPage() {
   const { id } = useParams()
   const [order, setOrder] = useState(null)
   const [error, setError] = useState('')
-  const isFinal = FINAL_STATUSES.includes(order?.status)
+  const [claiming, setClaiming] = useState(false)
+  const revision = useRef(0)
+  const isFinal = isFinalStatus(order)
+  async function submitClaim() {
+    setClaiming(true)
+    try {
+      const result = await claimQris(id)
+      revision.current++
+      setOrder(result)
+      setError('')
+    } catch (error) {
+      setError(errorMessage(error, 'Pengajuan gagal. Coba lagi.'))
+    } finally {
+      setClaiming(false)
+    }
+  }
 
   useEffect(() => {
     let mounted = true
     let timer = null
-    const refresh = () => getOrder(id).then((result) => {
-      if (!mounted) return
-      setOrder(result)
-      setError('')
-      if (FINAL_STATUSES.includes(result.status)) window.clearInterval(timer)
-    }).catch((requestError) => {
-      if (mounted) setError(requestError.response?.data?.error || 'Status pesanan gagal dimuat.')
-    })
+    const refresh = async () => {
+      const request = ++revision.current
+      try {
+        const result = await getOrder(id)
+        if (mounted && request === revision.current) {
+          setOrder(result)
+          setError('')
+          if (isFinalStatus(result)) return
+        }
+      } catch (requestError) {
+        if (mounted && request === revision.current) setError(errorMessage(requestError, 'Status pesanan gagal dimuat.'))
+      }
+      if (mounted) timer = window.setTimeout(refresh, POLL_MS)
+    }
     refresh()
-    timer = window.setInterval(refresh, POLL_MS)
-    return () => { mounted = false; window.clearInterval(timer) }
+    return () => { mounted = false; window.clearTimeout(timer) }
   }, [id])
 
   const active = STEPS.findIndex((step) => step.status === order?.status)
@@ -77,6 +100,15 @@ export default function StatusPage() {
           Total: Rp{Number(order.total).toLocaleString('id-ID')} · {isFinal ? 'status akhir' : 'diperbarui otomatis'}
         </p>
       )}
+      {order && <section className="mt-4 rounded-xl border border-bara-line bg-bara-panel p-4">
+        <p aria-live="polite">{order.paid ? 'Lunas' : order.qrisClaimedAt && !isFinal ? 'Menunggu verifikasi QRIS oleh staf' : 'Belum bayar'}</p>
+        {order.paymentMethod === 'qris' && !order.paid && !order.qrisClaimedAt && !isFinal && <>
+          <p className="mt-2 text-sm">Bayar sesuai total di atas ke QRIS Warkop Mie Bara.</p>
+          <img src={QRIS_IMAGE} alt="QRIS Warkop Mie Bara" className="mx-auto my-3 w-full max-w-xs" />
+          <a href={QRIS_IMAGE} download="qris-miebara.jpeg" className="block py-2 text-bara-cyan underline">Simpan QRIS</a>
+          <button disabled={claiming} onClick={submitClaim} className="mt-2 rounded-lg bg-bara-cyan px-4 py-3 font-bold text-black">Saya Sudah Membayar</button>
+        </>}
+      </section>}
       <Link to="/" className="mt-10 inline-block rounded-xl border border-bara-cyan px-5 py-3 font-semibold text-bara-cyan">Pesan lagi</Link>
     </div>
   )

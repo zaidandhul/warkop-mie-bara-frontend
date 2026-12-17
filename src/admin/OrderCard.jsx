@@ -58,7 +58,9 @@ function OrderHistory({ order }) {
 
 function PaymentActions({ order, busy, onChangePayment }) {
   const [confirmUnpay, setConfirmUnpay] = useState(false)
+  const [reference, setReference] = useState('')
   if (order.paidAt) {
+    if (order.paymentMethod === 'qris' && order.status !== 'menunggu') return null
     return confirmUnpay ? (
       <div className="mt-2 flex items-center gap-2 text-sm">
         <span className="flex-1 text-white/70">Batalkan tanda lunas?</span>
@@ -72,6 +74,19 @@ function PaymentActions({ order, busy, onChangePayment }) {
     )
   }
   if (order.status === 'dibatalkan') return null
+  if (order.paymentMethod === 'qris') {
+    if (!order.qrisClaimedAt) return null
+    return <form className="mt-3 space-y-2 text-sm" onSubmit={(event) => {
+      event.preventDefault()
+      onChangePayment(order, 'qris_manual', reference.trim())
+    }}>
+      <label>Cocokkan nominal di mutasi merchant, lalu masukkan referensi transaksi.
+        <input required maxLength={100} value={reference} onChange={(event) => setReference(event.target.value)}
+          className="mt-2 w-full rounded border border-bara-line bg-bara-black p-2" />
+      </label>
+      <button disabled={busy} className="rounded bg-bara-cyan px-3 py-2 font-bold text-black">Verifikasi dan tandai lunas</button>
+    </form>
+  }
   return (
     <div className="mt-2 flex gap-2">
       {PAID_METHODS.map(({ method, label }) => (
@@ -131,7 +146,7 @@ export default function OrderCard({ order, now, isNew, busy, onChangeStatus, onC
         >
           {order.paidAt
             ? `✓ Lunas · ${PAID_METHOD_LABELS[order.paidMethod] ?? order.paidMethod} · ${formatTimeWib(order.paidAt)}`
-            : 'Belum bayar'}
+            : order.qrisClaimedAt && order.status !== 'dibatalkan' ? 'Menunggu verifikasi QRIS' : 'Belum bayar'}
         </span>
         <span className="text-base font-bold">{rupiah(order.total)}</span>
       </div>
@@ -140,7 +155,7 @@ export default function OrderCard({ order, now, isNew, busy, onChangeStatus, onC
 
       {(primary || cancel) && (
         <div className="mt-3 flex gap-2">
-          {confirmCancel ? (
+          {confirmCancel && cancel ? (
             <>
               <button
                 data-testid="confirm-cancel"
@@ -163,7 +178,7 @@ export default function OrderCard({ order, now, isNew, busy, onChangeStatus, onC
               {primary && (
                 <button
                   data-testid={`action-${primary.to}`}
-                  disabled={busy}
+                  disabled={busy || (order.paymentMethod === 'qris' && !order.paidAt)}
                   onClick={() => onChangeStatus(order, primary.to)}
                   className="min-h-12 flex-1 rounded-lg bg-bara-cyan text-lg font-bold text-black disabled:opacity-50"
                 >

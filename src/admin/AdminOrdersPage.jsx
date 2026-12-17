@@ -127,9 +127,9 @@ export default function AdminOrdersPage() {
       return { status, history: historyWith(order, 'order_status', order.status, status) }
     }, 'Gagal mengubah status pesanan.'
   )
-  const changePayment = (order, method) => runOrderAction(
+  const changePayment = (order, method, reference) => runOrderAction(
     order, async () => {
-      const { paidAt, paidMethod } = await setOrderPayment(order.id, method)
+      const { paidAt, paidMethod } = await setOrderPayment(order.id, method, reference)
       return { paidAt, paidMethod, history: historyWith(order, 'order_payment', order.paidMethod, method) }
     }, 'Gagal menyimpan status pembayaran.'
   )
