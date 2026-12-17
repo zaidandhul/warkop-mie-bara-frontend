@@ -60,6 +60,7 @@ function PaymentActions({ order, busy, onChangePayment }) {
   const [confirmUnpay, setConfirmUnpay] = useState(false)
   const [reference, setReference] = useState('')
   if (order.paidAt) {
+    if (order.paymentMethod === 'qris' && order.status !== 'menunggu') return null
     return confirmUnpay ? (
       <div className="mt-2 flex items-center gap-2 text-sm">
         <span className="flex-1 text-white/70">Batalkan tanda lunas?</span>
@@ -154,7 +155,7 @@ export default function OrderCard({ order, now, isNew, busy, onChangeStatus, onC
 
       {(primary || cancel) && (
         <div className="mt-3 flex gap-2">
-          {confirmCancel ? (
+          {confirmCancel && cancel ? (
             <>
               <button
                 data-testid="confirm-cancel"
@@ -177,7 +178,7 @@ export default function OrderCard({ order, now, isNew, busy, onChangeStatus, onC
               {primary && (
                 <button
                   data-testid={`action-${primary.to}`}
-                  disabled={busy}
+                  disabled={busy || (order.paymentMethod === 'qris' && !order.paidAt)}
                   onClick={() => onChangeStatus(order, primary.to)}
                   className="min-h-12 flex-1 rounded-lg bg-bara-cyan text-lg font-bold text-black disabled:opacity-50"
                 >

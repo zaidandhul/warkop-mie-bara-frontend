@@ -11,6 +11,10 @@ const STEPS = [
 const QRIS_IMAGE = '/images/payment/qris-miebara.jpeg'
 const POLL_MS = 5000
 
+export function isFinalStatus(order) {
+  return order?.status === 'dibatalkan' || (order?.status === 'selesai' && order.paid)
+}
+
 const TITLES = {
   selesai: 'Pesanan selesai',
   dibatalkan: 'Pesanan dibatalkan',
@@ -22,7 +26,7 @@ export default function StatusPage() {
   const [error, setError] = useState('')
   const [claiming, setClaiming] = useState(false)
   const revision = useRef(0)
-  const isFinal = order?.status === 'dibatalkan'
+  const isFinal = isFinalStatus(order)
   async function submitClaim() {
     setClaiming(true)
     try {
@@ -47,7 +51,7 @@ export default function StatusPage() {
         if (mounted && request === revision.current) {
           setOrder(result)
           setError('')
-          if (result.status === 'dibatalkan') return
+          if (isFinalStatus(result)) return
         }
       } catch (requestError) {
         if (mounted && request === revision.current) setError(errorMessage(requestError, 'Status pesanan gagal dimuat.'))
